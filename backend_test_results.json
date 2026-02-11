@@ -1,0 +1,94 @@
+{
+  "summary": {
+    "total_tests": 17,
+    "passed_tests": 17,
+    "success_rate": 100.0
+  },
+  "detailed_results": [
+    {
+      "test": "User Registration",
+      "success": true,
+      "details": ""
+    },
+    {
+      "test": "User Login",
+      "success": true,
+      "details": ""
+    },
+    {
+      "test": "Get Profile",
+      "success": true,
+      "details": ""
+    },
+    {
+      "test": "Update Profile",
+      "success": true,
+      "details": ""
+    },
+    {
+      "test": "Create Medication",
+      "success": true,
+      "details": ""
+    },
+    {
+      "test": "Get Medications",
+      "success": true,
+      "details": ""
+    },
+    {
+      "test": "Update Medication",
+      "success": true,
+      "details": ""
+    },
+    {
+      "test": "Track Medication",
+      "success": true,
+      "details": ""
+    },
+    {
+      "test": "Delete Medication",
+      "success": true,
+      "details": ""
+    },
+    {
+      "test": "Get Today Tracker",
+      "success": true,
+      "details": ""
+    },
+    {
+      "test": "Track Water",
+      "success": true,
+      "details": ""
+    },
+    {
+      "test": "Track Lunch",
+      "success": true,
+      "details": ""
+    },
+    {
+      "test": "Send Message",
+      "success": true,
+      "details": ""
+    },
+    {
+      "test": "Get Messages",
+      "success": true,
+      "details": ""
+    },
+    {
+      "test": "Create Appointment",
+      "success": true,
+      "details": ""
+    },
+    {
+      "test": "Get Appointments",
+      "success": true,
+      "details": ""
+    },
+    {
+      "test": "Get Reminders",
+      "success": true,
+      "details": ""
+    }
+  ]
+}
