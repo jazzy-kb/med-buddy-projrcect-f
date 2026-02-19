@@ -103,14 +103,14 @@ export default function VoiceRecognition({ token, medications, onClose }) {
         const glasses = glassMatch ? parseInt(glassMatch[1]) : 1;
         await axios.post(
           `${API}/tracker/water`,
-          glasses,
+          { glasses },
           { headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } }
         );
         toast.success(`${glasses} glass(es) of water recorded!`);
       } else if (text.includes('lunch') || text.includes('eat')) {
         await axios.post(
           `${API}/tracker/lunch`,
-          true,
+          { eaten: true },
           { headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' } }
         );
         toast.success('Lunch marked as eaten!');

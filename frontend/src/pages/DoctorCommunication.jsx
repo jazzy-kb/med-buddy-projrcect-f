@@ -146,10 +146,10 @@ export default function DoctorCommunication({ token }) {
 
       <Tabs defaultValue="messages" className="w-full">
         <TabsList className="grid w-full grid-cols-2 h-14 mb-6">
-          <TabsTrigger value="messages" data-testid="tab-messages" className="text-lg">
+          <TabsTrigger value="messages" data-testid="tab-messages" className="text-lg data-[state=inactive]:text-white">
             Messages
           </TabsTrigger>
-          <TabsTrigger value="appointments" data-testid="tab-appointments" className="text-lg">
+          <TabsTrigger value="appointments" data-testid="tab-appointments" className="text-lg data-[state=inactive]:text-white">
             Appointments
           </TabsTrigger>
         </TabsList>
@@ -223,13 +223,12 @@ export default function DoctorCommunication({ token }) {
                       )}
                       <div className="mt-3">
                         <span
-                          className={`inline-block px-4 py-2 rounded-full text-base font-semibold ${
-                            appt.status === 'pending'
+                          className={`inline-block px-4 py-2 rounded-full text-base font-semibold ${appt.status === 'pending'
                               ? 'bg-accent/20 text-accent'
                               : appt.status === 'confirmed'
-                              ? 'bg-secondary/20 text-secondary'
-                              : 'bg-muted/20 text-muted'
-                          }`}
+                                ? 'bg-secondary/20 text-secondary'
+                                : 'bg-muted/20 text-muted'
+                            }`}
                         >
                           {appt.status.toUpperCase()}
                         </span>
@@ -250,8 +249,8 @@ export default function DoctorCommunication({ token }) {
               {dialogType === 'message'
                 ? 'Send Message to Doctor'
                 : dialogType === 'video'
-                ? 'Request Video Consultation'
-                : 'Book Appointment'}
+                  ? 'Request Video Consultation'
+                  : 'Book Appointment'}
             </DialogTitle>
           </DialogHeader>
 

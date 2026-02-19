@@ -2,51 +2,20 @@
   min-height: 100vh;
 }
 
-.voice-button {
-  position: fixed;
-  bottom: 100px;
-  right: 24px;
-  z-index: 50;
-  width: 72px;
-  height: 72px;
-  border-radius: 50%;
-  background: hsl(10, 70%, 55%);
-  color: white;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
-  cursor: pointer;
-  transition: all 0.3s ease;
-}
-
-.voice-button:hover {
-  background: hsl(10, 70%, 45%);
-  box-shadow: 0 15px 35px rgba(0, 0, 0, 0.2);
-  transform: scale(1.05);
-}
-
-.voice-button:active {
-  transform: scale(0.95);
-}
-
-.voice-button.listening {
-  background: hsl(0, 70%, 60%);
-  animation: pulse 1.5s infinite;
-}
-
-@keyframes pulse {
+@keyframes fabPulse {
   0%, 100% {
-    box-shadow: 0 10px 25px rgba(220, 38, 38, 0.4);
+    box-shadow: 0 8px 30px rgba(249, 115, 22, 0.5), 0 4px 12px rgba(0,0,0,0.15);
   }
   50% {
-    box-shadow: 0 10px 40px rgba(220, 38, 38, 0.7);
+    box-shadow: 0 8px 40px rgba(249, 115, 22, 0.7), 0 6px 16px rgba(0,0,0,0.2);
+    transform: scale(1.05);
   }
 }
 
 @media (max-width: 768px) {
-  .voice-button {
-    bottom: 90px;
-    right: 16px;
+  /* Ensure chatbot button sits above mobile nav */
+  [title="Open Health Assistant"] {
+    bottom: 90px !important;
+    right: 16px !important;
   }
 }

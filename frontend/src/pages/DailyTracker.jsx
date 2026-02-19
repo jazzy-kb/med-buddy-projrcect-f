@@ -1,8 +1,8 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import axios from 'axios';
 import { Button } from '@/components/ui/button';
 import { toast } from 'sonner';
-import { Droplet, Check, X, Pill, Utensils } from 'lucide-react';
+import { Droplet, Check, X, Pill, Utensils, Undo2 } from 'lucide-react';
 
 const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
 const API = `${BACKEND_URL}/api`;
@@ -11,10 +11,15 @@ export default function DailyTracker({ token }) {
   const [medications, setMedications] = useState([]);
   const [todayTracker, setTodayTracker] = useState({ medications: [], water: 0, lunch: false });
   const [waterGlasses, setWaterGlasses] = useState(0);
+  const pendingTimers = useRef({});
 
   useEffect(() => {
     fetchMedications();
     fetchTodayTracker();
+    return () => {
+      // Cleanup pending timers
+      Object.values(pendingTimers.current).forEach(clearTimeout);
+    };
   }, []);
 
   const fetchMedications = async () => {
@@ -41,47 +46,143 @@ export default function DailyTracker({ token }) {
   };
 
   const trackMedication = async (medId, taken) => {
-    try {
-      await axios.post(
-        `${API}/tracker/medication`,
-        {
-          medication_id: medId,
-          taken: taken,
-          taken_at: taken ? new Date().toISOString() : null,
-          missed: !taken,
-        },
-        { headers: { Authorization: `Bearer ${token}` } }
-      );
-      toast.success(taken ? 'Medication marked as taken' : 'Medication marked as missed');
-      fetchTodayTracker();
-    } catch (error) {
-      toast.error('Error tracking medication');
+    const medName = medications.find(m => m.id === medId)?.name || 'Medication';
+    const actionLabel = taken ? 'taken' : 'missed';
+
+    // Optimistic UI update
+    const prevTracker = { ...todayTracker };
+    setTodayTracker(prev => ({
+      ...prev,
+      medications: [
+        ...(prev.medications || []).filter(t => t.medication_id !== medId),
+        { medication_id: medId, taken, missed: !taken, taken_at: taken ? new Date().toISOString() : null }
+      ]
+    }));
+
+    // Create a unique key for this action
+    const timerKey = `med-${medId}`;
+
+    // Cancel any previous pending action for this med
+    if (pendingTimers.current[timerKey]) {
+      clearTimeout(pendingTimers.current[timerKey]);
     }
+
+    // Show toast with undo
+    toast(`${medName} marked as ${actionLabel}`, {
+      icon: taken ? '✅' : '❌',
+      duration: 5000,
+      action: {
+        label: 'Undo',
+        onClick: () => {
+          clearTimeout(pendingTimers.current[timerKey]);
+          delete pendingTimers.current[timerKey];
+          setTodayTracker(prevTracker);
+          toast.info(`Undone: ${medName}`);
+        },
+      },
+    });
+
+    // Delay actual API call by 5 seconds
+    pendingTimers.current[timerKey] = setTimeout(async () => {
+      try {
+        await axios.post(
+          `${API}/tracker/medication`,
+          {
+            medication_id: medId,
+            taken: taken,
+            taken_at: taken ? new Date().toISOString() : null,
+            missed: !taken,
+          },
+          { headers: { Authorization: `Bearer ${token}` } }
+        );
+        fetchTodayTracker();
+      } catch (error) {
+        toast.error('Error tracking medication');
+        setTodayTracker(prevTracker);
+      }
+      delete pendingTimers.current[timerKey];
+    }, 5000);
   };
 
   const updateWater = async () => {
-    try {
-      await axios.post(`${API}/tracker/water`, { glasses: waterGlasses }, {
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      });
-      toast.success('Water intake updated');
-      fetchTodayTracker();
-    } catch (error) {
-      toast.error('Error updating water intake');
+    const prevWater = todayTracker.water;
+
+    // Optimistic update
+    setTodayTracker(prev => ({ ...prev, water: waterGlasses }));
+
+    const timerKey = 'water';
+    if (pendingTimers.current[timerKey]) {
+      clearTimeout(pendingTimers.current[timerKey]);
     }
+
+    toast(`Water intake updated to ${waterGlasses} glasses`, {
+      icon: '💧',
+      duration: 5000,
+      action: {
+        label: 'Undo',
+        onClick: () => {
+          clearTimeout(pendingTimers.current[timerKey]);
+          delete pendingTimers.current[timerKey];
+          setTodayTracker(prev => ({ ...prev, water: prevWater }));
+          setWaterGlasses(prevWater);
+          toast.info('Water intake update undone');
+        },
+      },
+    });
+
+    pendingTimers.current[timerKey] = setTimeout(async () => {
+      try {
+        await axios.post(`${API}/tracker/water`, { glasses: waterGlasses }, {
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        });
+        fetchTodayTracker();
+      } catch (error) {
+        toast.error('Error updating water intake');
+        setTodayTracker(prev => ({ ...prev, water: prevWater }));
+        setWaterGlasses(prevWater);
+      }
+      delete pendingTimers.current[timerKey];
+    }, 5000);
   };
 
   const toggleLunch = async () => {
-    try {
-      const newLunchStatus = !todayTracker.lunch;
-      await axios.post(`${API}/tracker/lunch`, { eaten: newLunchStatus }, {
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-      });
-      toast.success(newLunchStatus ? 'Lunch marked as eaten' : 'Lunch marked as not eaten');
-      fetchTodayTracker();
-    } catch (error) {
-      toast.error('Error updating lunch status');
+    const newLunchStatus = !todayTracker.lunch;
+    const prevLunch = todayTracker.lunch;
+
+    // Optimistic update
+    setTodayTracker(prev => ({ ...prev, lunch: newLunchStatus }));
+
+    const timerKey = 'lunch';
+    if (pendingTimers.current[timerKey]) {
+      clearTimeout(pendingTimers.current[timerKey]);
     }
+
+    toast(newLunchStatus ? 'Lunch marked as eaten' : 'Lunch marked as not eaten', {
+      icon: '🍽️',
+      duration: 5000,
+      action: {
+        label: 'Undo',
+        onClick: () => {
+          clearTimeout(pendingTimers.current[timerKey]);
+          delete pendingTimers.current[timerKey];
+          setTodayTracker(prev => ({ ...prev, lunch: prevLunch }));
+          toast.info('Lunch update undone');
+        },
+      },
+    });
+
+    pendingTimers.current[timerKey] = setTimeout(async () => {
+      try {
+        await axios.post(`${API}/tracker/lunch`, { eaten: newLunchStatus }, {
+          headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        });
+        fetchTodayTracker();
+      } catch (error) {
+        toast.error('Error updating lunch status');
+        setTodayTracker(prev => ({ ...prev, lunch: prevLunch }));
+      }
+      delete pendingTimers.current[timerKey];
+    }, 5000);
   };
 
   const isMedTracked = (medId) => {
@@ -112,13 +213,12 @@ export default function DailyTracker({ token }) {
                 <div
                   key={med.id}
                   data-testid={`tracker-med-${med.id}`}
-                  className={`p-4 rounded-xl border-2 transition-all ${
-                    tracking?.taken
+                  className={`p-4 rounded-xl border-2 transition-all ${tracking?.taken
                       ? 'bg-success/10 border-success'
                       : tracking?.missed
-                      ? 'bg-destructive/10 border-destructive'
-                      : 'bg-muted/5 border-border'
-                  }`}
+                        ? 'bg-destructive/10 border-destructive'
+                        : 'bg-muted/5 border-border'
+                    }`}
                 >
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">
@@ -142,8 +242,9 @@ export default function DailyTracker({ token }) {
                         data-testid={`btn-missed-${med.id}`}
                         onClick={() => trackMedication(med.id, false)}
                         disabled={tracking?.missed}
-                        variant="outline"
-                        className="rounded-full h-12 px-6"
+                        variant={tracking?.missed ? "destructive" : "outline"}
+                        className={`rounded-full h-12 px-6 ${tracking?.missed ? 'bg-destructive text-white hover:bg-destructive/90' : ''
+                          }`}
                       >
                         <X className="w-5 h-5 mr-2" />
                         Missed
@@ -218,9 +319,8 @@ export default function DailyTracker({ token }) {
             <Button
               data-testid="btn-toggle-lunch"
               onClick={toggleLunch}
-              className={`rounded-full font-bold text-lg h-14 px-8 ${
-                todayTracker.lunch ? 'bg-secondary hover:bg-secondary/90' : ''
-              }`}
+              className={`rounded-full font-bold text-lg h-14 px-8 ${todayTracker.lunch ? 'bg-secondary hover:bg-secondary/90' : ''
+                }`}
             >
               {todayTracker.lunch ? 'Mark as Not Eaten' : 'Mark as Eaten'}
             </Button>
