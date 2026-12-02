@@ -1,6 +1,0 @@
-Creating an optimized production build...
-Failed to compile.
-
-Module not found: Error: Can't resolve '@/index.css' in 'C:\Users\jasmi\OneDrive\Documents\project it\Medication-main\frontend\src'
-
-
